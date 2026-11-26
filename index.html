@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>פולאריס - זיהוי נתיבים חוזרים דינמי (Recurring Routes Clustering) - מסמך ארכיטקטורה ומחקר</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --primary: #2563eb;
+      --primary-light: #eff6ff;
+      --primary-border: #bfdbfe;
+      --core: #059669;
+      --core-bg: #ecfdf5;
+      --border-pt: #d97706;
+      --border-bg: #fffbeb;
+      --noise: #64748b;
+      --noise-bg: #f1f5f9;
+      --code-bg: #0f172a;
+      --code-text: #e2e8f0;
+      --inline-code-bg: #f1f5f9;
+      --radius: 12px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Heebo", "Rubik", Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      padding: 32px 20px 64px;
+    }
+
+    .container { max-width: 1000px; margin: 0 auto; }
+
+    /* Header */
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      color: #ffffff;
+      padding: 42px 36px;
+      border-radius: var(--radius);
+      margin-bottom: 24px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.14);
+    }
+
+    .doc-badge {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    header h1 {
+      font-size: 2rem;
+      line-height: 1.3;
+      margin-bottom: 10px;
+      font-weight: 700;
+    }
+
+    header p {
+      color: #cbd5e1;
+      font-size: 1.04rem;
+      max-width: 780px;
+    }
+
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.16);
+      font-size: 0.88rem;
+      color: #e2e8f0;
+    }
+
+    /* Sections */
+    section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 30px 32px;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow);
+    }
+
+    h2 {
+      font-size: 1.38rem;
+      color: var(--text);
+      margin-bottom: 16px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--surface-alt);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .sec-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--primary-light);
+      color: var(--primary);
+      font-size: 0.9rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    h3 { font-size: 1.08rem; color: var(--text); margin: 22px 0 10px; }
+    h4 { font-size: 0.98rem; color: var(--text); margin: 14px 0 8px; }
+    p { margin-bottom: 12px; color: var(--text-muted); }
+    strong { color: var(--text); }
+    ul, ol { margin: 0 22px 16px 0; color: var(--text-muted); }
+    li { margin-bottom: 6px; }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.86em;
+      background: var(--inline-code-bg);
+      color: #0f172a;
+      padding: 2px 6px;
+      border-radius: 5px;
+      border: 1px solid #e2e8f0;
+      direction: ltr;
+      unicode-bidi: embed;
+    }
+
+    pre {
+      background: var(--code-bg);
+      color: var(--code-text);
+      padding: 16px 18px;
+      border-radius: 10px;
+      overflow-x: auto;
+      font-size: 0.84rem;
+      line-height: 1.55;
+      margin: 12px 0 18px;
+      direction: ltr;
+      text-align: left;
+    }
+
+    pre code {
+      background: transparent;
+      color: inherit;
+      border: none;
+      padding: 0;
+      font-size: inherit;
+    }
+
+    /* Callouts */
+    .callout {
+      background: var(--primary-light);
+      border-right: 4px solid var(--primary);
+      padding: 16px 18px;
+      border-radius: 8px 0 0 8px;
+      margin: 16px 0 20px;
+      color: #1e3a8a;
+      font-weight: 500;
+    }
+
+    .callout strong { color: #1e3a8a; }
+
+    /* Grids & Cards */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 18px;
+      margin: 16px 0;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin: 14px 0 6px;
+    }
+
+    .card, .kpi-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px 20px;
+    }
+
+    .card h3, .card h4 { margin-top: 0; }
+
+    .kpi-label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .kpi-value {
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 6px;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      margin: 14px 0 18px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    th, td { text-align: right; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+    th { background: var(--surface-alt); font-weight: 600; color: var(--text); white-space: nowrap; }
+    tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: #f8fafc; }
+
+    /* Badges */
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      vertical-align: middle;
+    }
+    .badge-core { background: var(--core-bg); color: var(--core); border: 1px solid #a7f3d0; }
+    .badge-border { background: var(--border-bg); color: var(--border-pt); border: 1px solid #fde68a; }
+    .badge-noise { background: var(--noise-bg); color: var(--noise); border: 1px solid #cbd5e1; }
+
+    /* Interactive Visualizer */
+    .visualizer {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--bg);
+      padding: 20px;
+      margin: 20px 0 24px;
+    }
+
+    .vis-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .btn-group { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      padding: 7px 13px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--primary); color: var(--primary); }
+    .btn.active { background: var(--primary); border-color: var(--primary); color: #ffffff; }
+
+    .mode-toggle {
+      display: inline-flex;
+      background: var(--surface-alt);
+      padding: 3px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .mode-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+
+    .vis-body {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 760px) {
+      .vis-body { grid-template-columns: 1fr; }
+      section { padding: 22px 18px; }
+      header { padding: 28px 22px; }
+    }
+
+    .svg-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    svg { width: 100%; height: auto; display: block; direction: ltr; }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      padding-top: 10px;
+      border-top: 1px solid var(--surface-alt);
+      margin-top: 8px;
+    }
+
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+    .vis-details {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .vis-details h4 { margin: 0; font-size: 1rem; color: var(--primary); }
+    .detail-row { font-size: 0.88rem; color: var(--text-muted); }
+
+    .cluster-result {
+      margin-top: auto;
+      padding: 12px;
+      border-radius: 8px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      font-size: 0.9rem;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      margin-top: 24px;
+    }
+
+    @media print {
+      body { background: #fff; padding: 0; }
+      section, header { box-shadow: none; break-inside: avoid; }
+      .vis-controls { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="doc-badge">מסמך מחקר והצעת ארכיטקטורה</div>
+      <h1>פולאריס - זיהוי נתיבים חוזרים דינמי (Dynamic Recurring Routes Clustering)</h1>
+      <p>
+        ארכיטקטורה מבוססת PostgreSQL + PostGIS לקיבוץ טיסות רחפנים לנתיבים חוזרים בכל טווח תאריכים שהמשתמש בוחר - ללא צורך בחישוב גיאומטרי מחדש בכל שאילתה.
+      </p>
+      <div class="meta-strip">
+        <span><strong style="color: var(--primary);">טכנולוגיה:</strong> PostgreSQL + PostGIS</span>
+        <span><strong style="color: var(--primary);">אלגוריתמיקה:</strong> Neighbor Graph + Union-Find / DBSCAN</span>
+        <span><strong style="color: var(--primary);">זמן תגובה צפוי:</strong> עשרות ms (15,000+ מסלולים)</span>
+      </div>
+    </header>
+
+    <!-- EXECUTIVE SUMMARY -->
+    <section>
+      <h2><span class="sec-num">*</span> תקציר מנהלים (Executive Summary)</h2>
+      <p>
+        באפליקציית פולאריס, המציגה טיסות רחפנים על גבי מפה (<code>trails</code>), המטרה היא לזהות <strong>נתיבים חוזרים (Recurring Routes)</strong> - קבוצות של מסלולים שחוזרים על מסלול דומה מבחינת מרחק, זווית וכיוון, ועומדים בתנאי צפיפות מינימלי (למשל לפחות 2 שכנים).
+      </p>
+      <p>
+        גישה סטטית של Background Job שמחשב מראש Clusters קשיחים על טווח תאריכים קבוע נשברת ברגע שמאפשרים למשתמש לסנן תאריכים באופן דינמי (למשל 1&ndash;10 באוקטובר מול 1&ndash;30 באוקטובר), כי שינוי טווח הזמן משנה את המסלולים הפעילים ואת החיבורים ביניהם. מנגד, הרצת השוואות גיאומטריות כבדות על 12,000+ מסלולים בזמן אמת היא איטית מדי.
+      </p>
+      <div class="callout">
+        <strong>תובנת המפתח:</strong> הדמיון הגיאומטרי בין שני מסלולים הוא <em>קבוע לנצח (Immutable)</em>, בעוד שה-Clusters עצמם הם <em>דינמיים</em> ותלויים בטווח התאריכים שנבחר.
+      </div>
+      <div class="grid-3">
+        <div class="kpi-card">
+          <div class="kpi-label">Job מתוזמן (מצטבר)</div>
+          <div class="kpi-value">Spatial Similarity</div>
+          <p style="font-size:0.86rem;margin:0;">מחשב פעם אחת בלבד זוגות שכנים ישירים עבור מסלולים חדשים בעזרת PostGIS.</p>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">בקשת משתמש (Real-Time)</div>
+          <div class="kpi-value">Graph Clustering</div>
+          <p style="font-size:0.86rem;margin:0;">מסנן קשתות לפי חפיפת זמנים ב-SQL ומקבץ רכיבים קשירים בזיכרון (Backend).</p>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">תוצאה</div>
+          <div class="kpi-value">גמישות ומהירות</div>
+          <p style="font-size:0.86rem;margin:0;">תוצאות מדויקות לכל טווח תאריכים תוך עשרות ms - אפס חישובי גיאומטריה בזמן אמת.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ARCHITECTURE -->
+    <section>
+      <h2><span class="sec-num">1</span> הארכיטקטורה המוצעת</h2>
+
+      <h3>א. מבנה הטבלאות (PostgreSQL + PostGIS)</h3>
+      <div class="grid-2">
+        <div class="card">
+          <h4>1. טבלת <code>trails_processed</code></h4>
+          <p style="font-size:0.88rem;">מחזיקה כל טיסה פעם אחת בפורמט מרחבי נקי ומאונדקס (כאירוע מתמשך).</p>
+          <ul style="font-size:0.88rem;margin-bottom:0;">
+            <li><code>trail_id</code> (PK) &mdash; מזהה ייחודי לטיסה</li>
+            <li><code>start_time</code>, <code>end_time</code> (<code>TIMESTAMPTZ</code>) &mdash; זמני התחלה וסיום של הטיסה (מומלץ אינדקס <strong>B-Tree</strong>, או עמודת טווח <code>tstzrange</code> עם <strong>GIST</strong> לחפיפות מהירות)</li>
+            <li><code>geom</code> (<code>LineString</code>, <strong>GIST</strong>) &mdash; מסלול מפושט בהיטל מטרי (כמו <code>2039</code> או <code>3857</code>)</li>
+            <li><code>avg_angle</code> (<code>FLOAT</code>) &mdash; זווית/כיוון ממוצע (0&deg;&ndash;360&deg;)</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>2. טבלת <code>trail_neighbors</code> (גרף הדמיון)</h4>
+          <p style="font-size:0.88rem;">שומרת <strong>קרבה ישירה בלבד</strong> בין זוגות (<code>trail_a_id &lt; trail_b_id</code>).</p>
+          <ul style="font-size:0.88rem;margin-bottom:0;">
+            <li><code>trail_a_id</code>, <code>trail_b_id</code> (Composite PK / Index)</li>
+            <li><code>distance_m</code> (<code>FLOAT</code>) &mdash; מרחק בין המסלולים (למשל Fr&eacute;chet Distance)</li>
+            <li><code>angle_diff</code> (<code>FLOAT</code>) &mdash; הפרש הזוויות במעלות</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3>ב. תהליך דו-שלבי (Two-Phase Pipeline)</h3>
+      <div class="grid-2">
+        <div class="card">
+          <h4>שלב 1: Scheduled Job (יומי / כל כמה שעות)</h4>
+          <p style="font-size:0.88rem;">רץ <strong>רק על המסלולים החדשים</strong> שנוספו מאז הריצה הקודמת:</p>
+          <ol style="font-size:0.88rem;margin-bottom:0;">
+            <li>מפשיט נקודות GPS (<code>ST_Simplify</code>), שומר <code>start_time</code> / <code>end_time</code> ומחשב <code>avg_angle</code>.</li>
+            <li>משתמש ב-<strong>GIST Index</strong> עם <code>ST_DWithin</code> וסינון זווית למציאת מועמדים קרובים.</li>
+            <li>בודק דמיון צורה וכיוון מדויק עם <code>ST_FrechetDistance</code>.</li>
+            <li>שומר כל זוג שעבר את הסף בטבלת <code>trail_neighbors</code>.</li>
+          </ol>
+        </div>
+        <div class="card">
+          <h4>שלב 2: Dynamic Clustering (בזמן בקשת משתמש)</h4>
+          <p style="font-size:0.88rem;">רץ על כל בחירת טווח זמנים (<strong>ללא מגע בגיאומטריה</strong>):</p>
+          <ol style="font-size:0.88rem;margin-bottom:0;">
+            <li>שולף מ-<code>trail_neighbors</code> קשתות שבהן <strong>שני</strong> המסלולים חופפים לטווח <code>[query_start, query_end]</code>.</li>
+            <li>סופר שכנים פעילים לכל מסלול ומחיל את חוק הצפיפות (DBSCAN או Strict).</li>
+            <li>מריץ <strong>Union-Find</strong> (או BFS) בזיכרון ב-Backend (&lt; 5ms ל-15,000 מסלולים).</li>
+          </ol>
+        </div>
+      </div>
+
+      <h3>ג. שאילתת SQL לשליפת הגרף הפעיל בזמן אמת (בדיקת חפיפת זמנים)</h3>
+      <pre><code>SELECT n.trail_a_id, n.trail_b_id
+FROM trail_neighbors n
+JOIN trails_processed a ON a.trail_id = n.trail_a_id
+JOIN trails_processed b ON b.trail_id = n.trail_b_id
+WHERE a.start_time &lt;= :query_end AND a.end_time &gt;= :query_start
+  AND b.start_time &lt;= :query_end AND b.end_time &gt;= :query_start
+  AND n.distance_m &lt;= :max_distance
+  AND n.angle_diff &lt;= :max_angle_diff;</code></pre>
+      <p style="font-size:0.86rem;">
+        <strong>הערת אופטימיזציה ל-PostgreSQL:</strong> אם שומרים גם עמודה מחושבת <code>flight_window tstzrange GENERATED ALWAYS AS (tstzrange(start_time, end_time, '[]')) STORED</code> עם אינדקס <strong>GIST</strong>, ניתן להחליף את תנאי החפיפה באופרטור המהיר <code>a.flight_window &amp;&amp; tstzrange(:query_start, :query_end, '[]')</code>.
+      </p>
+    </section>
+
+    <!-- DENSITY MODES -->
+    <section>
+      <h2><span class="sec-num">2</span> חוקי הצפיפות: ההבדל בין DBSCAN ל-Strict Mode</h2>
+      <p>
+        לאחר שליפת הקשתות הפעילות בטווח התאריכים, נדרשת החלטה עסקית פשוטה לגבי מי רשאי להיכנס ל-Cluster:
+      </p>
+      <div class="grid-2">
+        <div class="card">
+          <h4><span class="badge badge-core">DBSCAN</span> Core + Border ("חבר מביא חבר")</h4>
+          <p style="font-size:0.9rem;">
+            מחלק מסלולים לשתי רמות: מסלולי <strong>Core</strong> (&ge; 2 שכנים פעילים) מקימים את ה-Cluster, ומסלולי <strong>Border</strong> (שכן אחד בלבד, שהוא Core) נמשכים פנימה ומצטרפים.
+          </p>
+          <p style="font-size:0.88rem;margin-bottom:0;">
+            <strong>השפעה על המפה:</strong> נתיבים חוזרים "מכילים" יותר, שכוללים גם טיסות שסטו מעט לשוליים של המסדרון המרכזי.
+          </p>
+        </div>
+        <div class="card">
+          <h4><span class="badge badge-noise">Strict</span> Core Only ("&ge; 2 שכנים לכל מסלול")</h4>
+          <p style="font-size:0.9rem;">
+            בוחן כל מסלול בפני עצמו. רק מסלול שיש לו אישית לפחות <strong>2 שכנים ישירים</strong> בטווח התאריכים רשאי להיכנס ל-Cluster; אחרת הוא מסונן החוצה כ-Noise.
+          </p>
+          <p style="font-size:0.88rem;margin-bottom:0;">
+            <strong>השפעה על המפה:</strong> מציג רק את "הגרעין הקשה" והצפוף ביותר של הנתיב, עם פחות זליגה לשוליים.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- INTERACTIVE TEST CASE -->
+    <section>
+      <h2><span class="sec-num">3</span> בדיקת מערכת אינטראקטיבית: מקרה הבוחן (Bridge Trails)</h2>
+      <p>
+        מקרה הבוחן מדגים מצב שבו <strong>מסלול 1</strong> ו<strong>מסלול 2</strong> רחוקים מדי מכדי להיות שכנים ישירים, אך עם הזמן נכנסים מסלולי ביניים (<strong>3, 4 ו-5</strong>) שיוצרים ביניהם "גשר". לחצו על טווחי התאריכים והחליפו בין מצבי הצפיפות כדי לראות איך התוצאה משתנה בזמן אמת:
+      </p>
+
+      <div class="visualizer">
+        <div class="vis-controls">
+          <div class="btn-group" id="scenarioButtons">
+            <button class="btn active" data-scenario="A">תרחיש A: 1&ndash;5 באוקטובר</button>
+            <button class="btn" data-scenario="B">תרחיש B: 1&ndash;10 באוקטובר</button>
+            <button class="btn" data-scenario="C">תרחיש C: 1&ndash;15 באוקטובר</button>
+            <button class="btn" data-scenario="D">תרחיש D: 6&ndash;15 באוקטובר</button>
+          </div>
+          <div class="mode-toggle" id="modeToggle">
+            <button class="mode-btn active" data-mode="dbscan">DBSCAN (Core + Border)</button>
+            <button class="mode-btn" data-mode="strict">Strict (Core Only)</button>
+          </div>
+        </div>
+
+        <div class="vis-body">
+          <div class="svg-box">
+            <svg viewBox="0 0 560 300" xmlns="http://www.w3.org/2000/svg" id="graphSvg">
+              <g id="edgesLayer"></g>
+              <g id="nodesLayer"></g>
+            </svg>
+            <div class="legend">
+              <div class="legend-item"><span class="dot" style="background:#059669;"></span> Core (&ge;2 שכנים)</div>
+              <div class="legend-item"><span class="dot" style="background:#d97706;"></span> Border (מחובר ל-Core)</div>
+              <div class="legend-item"><span class="dot" style="background:#64748b;"></span> Noise / מסונן</div>
+              <div class="legend-item"><span class="dot" style="background:#cbd5e1;"></span> מחוץ לטווח התאריכים</div>
+            </div>
+          </div>
+
+          <div class="vis-details" id="visDetails"></div>
+        </div>
+      </div>
+
+      <h3>הקשתות שנשמרות בטבלת <code>trail_neighbors</code></h3>
+      <p>
+        כשה-Job מעבד את המסלולים לפי סדר הגעתם, נשמרות רק קרבות ישירות: <code>(1, 5)</code>, <code>(3, 5)</code>, <code>(2, 3)</code>, <code>(2, 4)</code> ו-<code>(3, 4)</code>. מסלולים <code>1</code> ו-<code>2</code> <strong>לעולם אינם מופיעים כשכנים ישירים בטבלה</strong>.
+      </p>
+
+      <h3>טבלת השוואת תוצאות לפי טווח תאריכים</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>סינון תאריכים (משתמש)</th>
+              <th>מסלולים פעילים</th>
+              <th>קשתות פעילות (SQL)</th>
+              <th>תוצאה (DBSCAN: Core + Border)</th>
+              <th>תוצאה (Strict: &ge;2 שכנים)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1&ndash;5 באוקטובר</strong></td>
+              <td><code>{1, 2}</code></td>
+              <td>אין</td>
+              <td><em>ללא Clusters</em></td>
+              <td><em>ללא Clusters</em></td>
+            </tr>
+            <tr>
+              <td><strong>1&ndash;10 באוקטובר</strong></td>
+              <td><code>{1, 2, 3, 4}</code></td>
+              <td><code>(2,3), (2,4), (3,4)</code></td>
+              <td>Cluster 1: <code>{2, 3, 4}</code></td>
+              <td>Cluster 1: <code>{2, 3, 4}</code></td>
+            </tr>
+            <tr>
+              <td><strong>1&ndash;15 באוקטובר</strong></td>
+              <td><code>{1, 2, 3, 4, 5}</code></td>
+              <td><code>(1,5), (3,5), (2,3), (2,4), (3,4)</code></td>
+              <td>Cluster 1: <code>{1, 2, 3, 4, 5}</code></td>
+              <td>Cluster 1: <code>{2, 3, 4, 5}</code></td>
+            </tr>
+            <tr>
+              <td><strong>6&ndash;15 באוקטובר</strong></td>
+              <td><code>{3, 4, 5}</code></td>
+              <td><code>(3,4), (3,5)</code></td>
+              <td>Cluster 1: <code>{3, 4, 5}</code></td>
+              <td><em>ללא Clusters</em></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- PERFORMANCE & EDGE CASES -->
+    <section>
+      <h2><span class="sec-num">4</span> ביצועים ומנגנוני הגנה (Guardrails)</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h4>ביצועים בסקייל (15,000+ מסלולים)</h4>
+          <p style="margin-bottom:0;">
+            מכיוון שהחישוב הגיאומטרי נעשה פעם אחת ב-Job המצטבר, שאילתות המשתמש מבצעות רק Join מאונדקס על IDs ב-PostgreSQL ומעבר Union-Find בזיכרון - מה שמבטיח זמני תגובה של <strong>עשרות ms בודדות</strong>.
+          </p>
+        </div>
+        <div class="card">
+          <h4>שליטה ב-"Chaining Effect" (אפקט השרשרת)</h4>
+          <p style="margin-bottom:0;">
+            אם שרשראות ארוכות של מסלולי גשר עלולות "למתוח" Cluster אחד על פני אזור גיאוגרפי רחב מדי, ניתן להוסיף <strong>Max-Spread Guard</strong> בשלב האיחוד ב-Union-Find (למשל: לא לאחד שתי קבוצות אם ה-Bounding Box המשותף עובר רוחב מסדרון מקסימלי).
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      פולאריס &middot; Dynamic Recurring Routes Clustering &middot; PostgreSQL + PostGIS Architecture Research
+    </footer>
+  </div>
+
+  <script>
+    const nodes = {
+      1: { x: 75,  y: 155, date: "Oct 01" },
+      5: { x: 245, y: 75,  date: "Oct 12" },
+      3: { x: 375, y: 75,  date: "Oct 06" },
+      2: { x: 485, y: 155, date: "Oct 03" },
+      4: { x: 365, y: 240, date: "Oct 09" }
+    };
+
+    const allEdges = [[1, 5], [3, 5], [2, 3], [2, 4], [3, 4]];
+
+    const scenarios = {
+      A: {
+        title: "תרחיש A: טווח מוקדם (1–5 באוקטובר)",
+        activeNodes: [1, 2],
+        description: "רק מסלולים 1 ו-2 קיימים בטווח הזה. מכיוון שהם רחוקים מדי, אין ביניהם קשת ב-trail_neighbors."
+      },
+      B: {
+        title: "תרחיש B: טווח חלקי (1–10 באוקטובר)",
+        activeNodes: [1, 2, 3, 4],
+        description: "מסלולים 2, 3 ו-4 יוצרים משולש צפוף. מסלול 1 נשאר מבודד כי מסלול הגשר 5 (12 באוקטובר) עדיין מחוץ לטווח."
+      },
+      C: {
+        title: "תרחיש C: טווח מלא (1–15 באוקטובר)",
+        activeNodes: [1, 2, 3, 4, 5],
+        description: "מסלול 5 מגשר בין 1 ל-3 ויוצר שרשרת רציפה (1 - 5 - 3 - 2) שמאחדת את המסלולים הרחוקים."
+      },
+      D: {
+        title: "תרחיש D: חלון מאוחר (6–15 באוקטובר)",
+        activeNodes: [3, 4, 5],
+        description: "מסלול 3 משמש כמרכז (Hub) עם 2 שכנים (4 ו-5). במצב Strict, ל-4 ול-5 אין 2 שכנים משל עצמם."
+      }
+    };
+
+    let currentScenario = "A";
+    let currentMode = "dbscan";
+
+    function computeState(scenarioKey, mode) {
+      const activeSet = new Set(scenarios[scenarioKey].activeNodes);
+      const activeEdges = allEdges.filter(([a, b]) => activeSet.has(a) && activeSet.has(b));
+
+      const neighbors = {};
+      activeSet.forEach(id => neighbors[id] = []);
+      activeEdges.forEach(([a, b]) => {
+        neighbors[a].push(b);
+        neighbors[b].push(a);
+      });
+
+      const roles = {};
+      const coreSet = new Set();
+      activeSet.forEach(id => {
+        if (neighbors[id].length >= 2) {
+          roles[id] = "core";
+          coreSet.add(id);
+        }
+      });
+
+      activeSet.forEach(id => {
+        if (!roles[id]) {
+          const touchesCore = neighbors[id].some(n => coreSet.has(n));
+          roles[id] = (mode === "dbscan" && touchesCore) ? "border" : "noise";
+        }
+      });
+
+      const clusteredNodes = [...activeSet].filter(id =>
+        mode === "dbscan" ? (roles[id] === "core" || roles[id] === "border") : roles[id] === "core"
+      );
+
+      const clusterSet = new Set(clusteredNodes);
+      const validEdges = activeEdges.filter(([a, b]) => {
+        if (mode === "strict") return roles[a] === "core" && roles[b] === "core";
+        return clusterSet.has(a) && clusterSet.has(b) && (roles[a] === "core" || roles[b] === "core");
+      });
+
+      const adj = {};
+      clusteredNodes.forEach(id => adj[id] = []);
+      validEdges.forEach(([a, b]) => {
+        adj[a].push(b);
+        adj[b].push(a);
+      });
+
+      const visited = new Set();
+      const clusters = [];
+      clusteredNodes.forEach(id => {
+        if (visited.has(id)) return;
+        const comp = [];
+        const queue = [id];
+        visited.add(id);
+        while (queue.length) {
+          const curr = queue.shift();
+          comp.push(curr);
+          (adj[curr] || []).forEach(nxt => {
+            if (!visited.has(nxt)) {
+              visited.add(nxt);
+              queue.push(nxt);
+            }
+          });
+        }
+        if (comp.length >= 2) {
+          comp.sort((a, b) => a - b);
+          clusters.push(comp);
+        } else {
+          roles[comp[0]] = "noise";
+        }
+      });
+
+      return { activeSet, activeEdges, validEdges, neighbors, roles, clusters };
+    }
+
+    function render() {
+      const state = computeState(currentScenario, currentMode);
+      const edgesLayer = document.getElementById("edgesLayer");
+      const nodesLayer = document.getElementById("nodesLayer");
+      const details = document.getElementById("visDetails");
+
+      edgesLayer.innerHTML = "";
+      nodesLayer.innerHTML = "";
+
+      const validEdgeKeys = new Set(state.validEdges.map(([a, b]) => `${a}-${b}`));
+      const activeEdgeKeys = new Set(state.activeEdges.map(([a, b]) => `${a}-${b}`));
+
+      allEdges.forEach(([a, b]) => {
+        const key = `${a}-${b}`;
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        line.setAttribute("x1", nodes[a].x);
+        line.setAttribute("y1", nodes[a].y);
+        line.setAttribute("x2", nodes[b].x);
+        line.setAttribute("y2", nodes[b].y);
+
+        if (validEdgeKeys.has(key)) {
+          line.setAttribute("stroke", "#2563eb");
+          line.setAttribute("stroke-width", "3.5");
+        } else if (activeEdgeKeys.has(key)) {
+          line.setAttribute("stroke", "#94a3b8");
+          line.setAttribute("stroke-width", "2");
+          line.setAttribute("stroke-dasharray", "5,4");
+        } else {
+          line.setAttribute("stroke", "#e2e8f0");
+          line.setAttribute("stroke-width", "1.5");
+          line.setAttribute("stroke-dasharray", "4,4");
+        }
+        edgesLayer.appendChild(line);
+      });
+
+      Object.entries(nodes).forEach(([idStr, pos]) => {
+        const id = Number(idStr);
+        const isActive = state.activeSet.has(id);
+        const role = state.roles[id];
+
+        let fill = "#e2e8f0", stroke = "#cbd5e1", textColor = "#94a3b8";
+        if (isActive) {
+          textColor = "#ffffff";
+          if (role === "core") { fill = "#059669"; stroke = "#047857"; }
+          else if (role === "border") { fill = "#d97706"; stroke = "#b45309"; }
+          else { fill = "#64748b"; stroke = "#475569"; }
+        }
+
+        const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        circle.setAttribute("cx", pos.x);
+        circle.setAttribute("cy", pos.y);
+        circle.setAttribute("r", "24");
+        circle.setAttribute("fill", fill);
+        circle.setAttribute("stroke", stroke);
+        circle.setAttribute("stroke-width", "2.5");
+        g.appendChild(circle);
+
+        const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        label.setAttribute("x", pos.x);
+        label.setAttribute("y", pos.y + 5);
+        label.setAttribute("text-anchor", "middle");
+        label.setAttribute("font-size", "16");
+        label.setAttribute("font-weight", "700");
+        label.setAttribute("fill", textColor);
+        label.textContent = id;
+        g.appendChild(label);
+
+        const dateLabel = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        dateLabel.setAttribute("x", pos.x);
+        dateLabel.setAttribute("y", pos.y + 40);
+        dateLabel.setAttribute("text-anchor", "middle");
+        dateLabel.setAttribute("font-size", "11.5");
+        dateLabel.setAttribute("font-weight", "600");
+        dateLabel.setAttribute("fill", isActive ? "#334155" : "#94a3b8");
+        dateLabel.textContent = pos.date;
+        g.appendChild(dateLabel);
+
+        nodesLayer.appendChild(g);
+      });
+
+      const sc = scenarios[currentScenario];
+      const activeList = [...state.activeSet].sort((a, b) => a - b).join(", ");
+      const edgesList = state.activeEdges.length
+        ? state.activeEdges.map(([a, b]) => `(${a},${b})`).join(", ")
+        : "אין";
+
+      const clusterText = state.clusters.length
+        ? state.clusters.map((c, i) => `<strong>Cluster ${i + 1}:</strong> <code>{${c.join(", ")}}</code>`).join("<br/>")
+        : "<em>לא נוצרו Clusters</em>";
+
+      const roleBreakdown = [...state.activeSet].sort((a, b) => a - b).map(id => {
+        const r = state.roles[id];
+        const cls = r === "core" ? "badge-core" : r === "border" ? "badge-border" : "badge-noise";
+        return `מסלול ${id} (${state.neighbors[id].length} שכנים) <span class="badge ${cls}">${r}</span>`;
+      }).join("<br/>");
+
+      details.innerHTML = `
+        <h4>${sc.title}</h4>
+        <div class="detail-row">${sc.description}</div>
+        <div class="detail-row"><strong>מסלולים פעילים:</strong> <code>{${activeList}}</code></div>
+        <div class="detail-row"><strong>קשתות שחזרו מ-SQL:</strong> <code>${edgesList}</code></div>
+        <div class="detail-row"><strong>סיווג צמתים:</strong><br/>${roleBreakdown}</div>
+        <div class="cluster-result">
+          <div style="font-size:0.78rem;color:#475569;font-weight:700;margin-bottom:4px;">
+            תוצאה (${currentMode === "dbscan" ? "DBSCAN: Core + Border" : "Strict: Core Only"})
+          </div>
+          ${clusterText}
+        </div>
+      `;
+    }
+
+    document.getElementById("scenarioButtons").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-scenario]");
+      if (!btn) return;
+      currentScenario = btn.dataset.scenario;
+      document.querySelectorAll("#scenarioButtons .btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      render();
+    });
+
+    document.getElementById("modeToggle").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-mode]");
+      if (!btn) return;
+      currentMode = btn.dataset.mode;
+      document.querySelectorAll("#modeToggle .mode-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
