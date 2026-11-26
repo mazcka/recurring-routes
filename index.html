@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>פולאריס - זיהוי נתיבים חוזרים דינמי (Recurring Routes Clustering) - מסמך ארכיטקטורה ומחקר</title>
+  <title>מערכת ציפורים - זיהוי נתיבים חוזרים דינמי (Recurring Routes Clustering) - מסמך ארכיטקטורה ומחקר</title>
   <style>
     :root {
       --bg: #f8fafc;
@@ -366,10 +366,111 @@
       margin-top: 24px;
     }
 
+    @page {
+      size: A4;
+      margin: 14mm 13mm;
+    }
+
     @media print {
-      body { background: #fff; padding: 0; }
-      section, header { box-shadow: none; break-inside: avoid; }
+      *,
+      *::before,
+      *::after {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      body {
+        background: #fff;
+        padding: 0;
+        font-size: 10pt;
+        line-height: 1.5;
+      }
+
+      .container {
+        max-width: none;
+        width: 100%;
+      }
+
+      header {
+        background: #fff;
+        color: #0f172a;
+        padding: 24px 26px;
+        margin-bottom: 14px;
+        box-shadow: none;
+        border: 1px solid #cbd5e1;
+        border-bottom: 3px solid #2563eb;
+        border-radius: 8px;
+        break-inside: avoid;
+      }
+
+      header h1 { color: #0f172a; font-size: 21pt; }
+      header p { color: #334155; font-size: 10pt; }
+      .doc-badge {
+        color: #1e40af;
+        background: #eff6ff;
+        border-color: #bfdbfe;
+      }
+      .meta-strip {
+        color: #334155;
+        border-color: #cbd5e1;
+        gap: 8px 14px;
+        margin-top: 12px;
+        padding-top: 10px;
+      }
+
+      section {
+        padding: 18px 20px;
+        margin-bottom: 14px;
+        box-shadow: none;
+      }
+
+      h2, h3, h4 { break-after: avoid-page; }
+      p, li { orphans: 3; widows: 3; }
+      .grid-2, .grid-3, .card, .kpi-card, .callout,
+      .visualizer, .svg-box, .vis-details, pre {
+        break-inside: avoid-page;
+      }
+
+      .grid-2 { gap: 10px; }
+      .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+      .card, .kpi-card { padding: 12px 14px; }
+
       .vis-controls { display: none; }
+      .vis-body { grid-template-columns: 1.15fr 1fr; gap: 10px; }
+      .visualizer { padding: 10px; margin: 12px 0 16px; }
+      .svg-box, .vis-details { padding: 10px; }
+
+      .table-wrap {
+        width: 100%;
+        max-width: 100%;
+        overflow: visible;
+      }
+      table {
+        width: 100%;
+        table-layout: fixed;
+        font-size: 7.5pt;
+      }
+      th, td {
+        padding: 6px 7px;
+        overflow-wrap: anywhere;
+      }
+      th { white-space: normal; }
+      th:nth-child(1), td:nth-child(1) { width: 18%; }
+      th:nth-child(2), td:nth-child(2) { width: 16%; }
+      th:nth-child(3), td:nth-child(3) { width: 24%; }
+      th:nth-child(4), td:nth-child(4) { width: 21%; }
+      th:nth-child(5), td:nth-child(5) { width: 21%; }
+      td code { white-space: normal; overflow-wrap: anywhere; }
+      thead { display: table-header-group; }
+      tr, th, td { break-inside: avoid-page; }
+
+      pre {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        font-size: 8pt;
+      }
+
+      footer { margin-top: 14px; }
     }
   </style>
 </head>
@@ -377,7 +478,7 @@
   <div class="container">
     <header>
       <div class="doc-badge">מסמך מחקר והצעת ארכיטקטורה</div>
-      <h1>פולאריס - זיהוי נתיבים חוזרים דינמי (Dynamic Recurring Routes Clustering)</h1>
+      <h1>מערכת ציפורים - זיהוי נתיבים חוזרים דינמי (Dynamic Recurring Routes Clustering)</h1>
       <p>
         ארכיטקטורה מבוססת PostgreSQL + PostGIS לקיבוץ טיסות רחפנים לנתיבים חוזרים בכל טווח תאריכים שהמשתמש בוחר - ללא צורך בחישוב גיאומטרי מחדש בכל שאילתה.
       </p>
@@ -392,7 +493,7 @@
     <section>
       <h2><span class="sec-num">*</span> תקציר מנהלים (Executive Summary)</h2>
       <p>
-        באפליקציית פולאריס, המציגה טיסות רחפנים על גבי מפה (<code>trails</code>), המטרה היא לזהות <strong>נתיבים חוזרים (Recurring Routes)</strong> - קבוצות של מסלולים שחוזרים על מסלול דומה מבחינת מרחק, זווית וכיוון, ועומדים בתנאי צפיפות מינימלי (למשל לפחות 2 שכנים).
+        במערכת ציפורים, המציגה טיסות רחפנים על גבי מפה (<code>trails</code>), המטרה היא לזהות <strong>נתיבים חוזרים (Recurring Routes)</strong> - קבוצות של מסלולים שחוזרים על מסלול דומה מבחינת מרחק, זווית וכיוון, ועומדים בתנאי צפיפות מינימלי (למשל לפחות 2 שכנים).
       </p>
       <p>
         גישה סטטית של Background Job שמחשב מראש Clusters קשיחים על טווח תאריכים קבוע נשברת ברגע שמאפשרים למשתמש לסנן תאריכים באופן דינמי (למשל 1&ndash;10 באוקטובר מול 1&ndash;30 באוקטובר), כי שינוי טווח הזמן משנה את המסלולים הפעילים ואת החיבורים ביניהם. מנגד, הרצת השוואות גיאומטריות כבדות על 12,000+ מסלולים בזמן אמת היא איטית מדי.
@@ -621,7 +722,7 @@ WHERE a.start_time &lt;= :query_end AND a.end_time &gt;= :query_start
     </section>
 
     <footer>
-      פולאריס &middot; Dynamic Recurring Routes Clustering &middot; PostgreSQL + PostGIS Architecture Research
+      מערכת ציפורים &middot; Dynamic Recurring Routes Clustering &middot; PostgreSQL + PostGIS Architecture Research
     </footer>
   </div>
 
